@@ -28,7 +28,7 @@ if "%PROJ_DIR:~-1%"=="\" set "PROJ_DIR=%PROJ_DIR:~0,-1%"
 for %%I in ("%PROJ_DIR%") do set "SIM_TARGET_PROJ_DIR=%%~dpI"
 if "%SIM_TARGET_PROJ_DIR:~-1%"=="\" set "SIM_TARGET_PROJ_DIR=%SIM_TARGET_PROJ_DIR:~0,-1%"
 
-set "PC_SIM_DIR=C:\Users\yjt54\Desktop\EEz_stidio_examples\PC_SIM\lv_port_pc_vscode_v9.5"
+set "PC_SIM_DIR=C:\Users\Administrator\Desktop\EEz_stidio_examples\PC_SIM\lv_port_pc_vscode_v9.5"
 set "BUILD_DIR=%SIM_DIR%\build_rel"
 REM Keep the exe PRIVATE to this project. PC_SIM\bin is shared by every
 REM example: another project building later overwrites main.exe, and this
@@ -37,8 +37,24 @@ set "SIM_BIN_DIR=%BUILD_DIR%\bin"
 
 REM Toolchain PATH: mingw / cmake / sdl2. setup_env.bat deliberately has no
 REM setlocal, so the PATH change propagates here.
+if not exist "%PC_SIM_DIR%\setup_env.bat" (
+    echo [run_sim] PC_SIM NOT FOUND: %PC_SIM_DIR%
+    echo            Check PC_SIM_DIR in this script.
+    pause
+    exit /b 1
+)
 call "%PC_SIM_DIR%\setup_env.bat" >nul
+if errorlevel 1 (
+    echo [run_sim] setup_env.bat FAILED.
+    pause
+    exit /b 1
+)
 cd /d "%PC_SIM_DIR%"
+if errorlevel 1 (
+    echo [run_sim] cd to PC_SIM FAILED: %PC_SIM_DIR%
+    pause
+    exit /b 1
+)
 
 set "GENERATOR=Ninja"
 where ninja >nul 2>&1
@@ -50,12 +66,14 @@ echo [run_sim] configuring...
 cmake -S "%PC_SIM_DIR%" -B "%BUILD_DIR%" -G "%GENERATOR%" -DCMAKE_BUILD_TYPE=Release
 if errorlevel 1 (
     echo [run_sim] configure FAILED.
+    pause
     exit /b 1
 )
 echo [run_sim] building...
 cmake --build "%BUILD_DIR%"
 if errorlevel 1 (
     echo [run_sim] build FAILED.
+    pause
     exit /b 1
 )
 echo [run_sim] build succeeded.
@@ -71,4 +89,8 @@ echo [run_sim] exe = %LOCAL_EXE%
 if /i "%~1"=="build" exit /b 0
 echo [run_sim] launching simulator window...
 "%LOCAL_EXE%"
+if errorlevel 1 (
+    echo [run_sim] simulator exited with an error.
+    pause
+)
 exit /b 0
